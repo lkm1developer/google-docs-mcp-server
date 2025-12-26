@@ -140,20 +140,6 @@ class GoogleDocsServer {
           }
         },
         {
-          name: 'google_docs_get',
-          description: 'Get a Google Doc by ID',
-          inputSchema: {
-            type: 'object',
-            properties: {
-              documentId: { 
-                type: 'string', 
-                description: 'ID of the document to retrieve' 
-              }
-            },
-            required: ['documentId']
-          }
-        },
-        {
           name: 'google_docs_update',
           description: 'Update a Google Doc with new content',
           inputSchema: {
@@ -293,6 +279,24 @@ class GoogleDocsServer {
             type: 'object',
             properties: {}
           }
+        },
+        {
+          name: 'google_docs_to_markdown',
+          description: 'Export a Google Doc to Markdown format using Google\'s native markdown conversion. By default returns a JSON object with documentId, title, markdown, and url. Set markdownOnly to true to return only the raw markdown string.',
+          inputSchema: {
+            type: 'object',
+            properties: {
+              documentId: {
+                type: 'string',
+                description: 'ID of the document to export as Markdown'
+              },
+              markdownOnly: {
+                type: 'boolean',
+                description: 'If true, return only the raw markdown string instead of the full JSON object with metadata'
+              }
+            },
+            required: ['documentId']
+          }
         }
       ];
       
@@ -309,16 +313,6 @@ class GoogleDocsServer {
               args.title as string,
               args.content as string | undefined
             );
-            return {
-              content: [{
-                type: 'text',
-                text: JSON.stringify(result, null, 2)
-              }]
-            };
-          }
-          
-          case 'google_docs_get': {
-            const result = await this.googleDocs.getDocument(args.documentId as string);
             return {
               content: [{
                 type: 'text',
@@ -424,6 +418,19 @@ class GoogleDocsServer {
               content: [{
                 type: 'text',
                 text: JSON.stringify(result, null, 2)
+              }]
+            };
+          }
+
+          case 'google_docs_to_markdown': {
+            const result = await this.googleDocs.exportAsMarkdown(args.documentId as string);
+            const outputText = args.markdownOnly === true
+              ? result.markdown
+              : JSON.stringify(result, null, 2);
+            return {
+              content: [{
+                type: 'text',
+                text: outputText
               }]
             };
           }

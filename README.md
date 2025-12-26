@@ -1,9 +1,49 @@
 # Google Docs MCP Server
 
+[![npm version](https://img.shields.io/npm/v/@brdemorin/google-docs-mcp-server.svg)](https://www.npmjs.com/package/@brdemorin/google-docs-mcp-server)
+
+> **Fork of [lkm1developer/google-docs-mcp-server](https://github.com/lkm1developer/google-docs-mcp-server)**
+>
+> This fork adds **Markdown export** functionality using Google's native conversion.
+
 A powerful Model Context Protocol (MCP) server implementation for seamless Google Docs API integration, enabling AI assistants to create, read, update, and manage Google Docs.
+
+## Recommended Production Configuration
+
+**Full server start command via STDIO:**
+```bash
+npx -y @brdemorin/google-docs-mcp-server
+```
+
+**Environment Variables:**
+```
+GOOGLE_CLOUD_PROJECT_ID=your-project-id
+GOOGLE_APPLICATION_CREDENTIALS=path/to/your-service-account-key.json
+```
+
+**MCP Config:**
+```json
+{
+  "mcpServers": {
+    "google-docs": {
+      "command": "npx",
+      "args": ["-y", "@brdemorin/google-docs-mcp-server"],
+      "env": {
+        "GOOGLE_CLOUD_PROJECT_ID": "your-project-id",
+        "GOOGLE_APPLICATION_CREDENTIALS": "path/to/your-service-account-key.json"
+      }
+    }
+  }
+}
+```
+
+## What's New in This Fork
+
+- **`google_docs_to_markdown`** - Export any Google Doc to Markdown format using Google's native conversion (not custom parsing)
 
 ## Features
 
+- **Export documents to Markdown** (new in this fork)
 - Create new Google Docs with custom titles and content
 - Retrieve document content and metadata
 - Update existing documents with new content
@@ -22,9 +62,17 @@ A powerful Model Context Protocol (MCP) server implementation for seamless Googl
 
 ## Installation
 
+### Option 1: npm (Recommended)
+
+```bash
+npx -y @brdemorin/google-docs-mcp-server
+```
+
+### Option 2: From Source
+
 1. Clone this repository:
    ```bash
-   git clone https://github.com/lkm1developer/google-docs-mcp-server.git
+   git clone https://github.com/brdemorin/google-docs-mcp-server.git
    cd google-docs-mcp-server
    ```
 
@@ -62,12 +110,19 @@ A powerful Model Context Protocol (MCP) server implementation for seamless Googl
 
 1. Go to the [Google Cloud Console](https://console.cloud.google.com/)
 2. Create a new project or select an existing one
-3. Enable the Google Docs API and Google Drive API
+3. Enable the **Google Docs API** and **Google Drive API**:
+   - Go to "APIs & Services" > "Library"
+   - Search for "Google Docs API" and click "Enable"
+   - Search for "Google Drive API" and click "Enable"
 4. Go to "IAM & Admin" > "Service Accounts"
 5. Create a new service account
-6. Grant it the necessary roles (e.g., "Docs API User", "Drive API User")
-7. Create and download a JSON key for the service account
-8. Set the path to this JSON file in your `.env` file
+6. Create and download a JSON key for the service account
+7. Set the path to this JSON file in your environment as `GOOGLE_APPLICATION_CREDENTIALS`
+8. **Important: Share your Google Drive folder/documents with the service account:**
+   - Find the service account email in the JSON key file (looks like `your-service-account@your-project.iam.gserviceaccount.com`)
+   - Go to Google Drive and right-click the folder or document you want to access
+   - Click "Share" and add the service account email address
+   - Set permission to **Editor** (required for create/update operations)
 
 ### OAuth2 Authentication
 
@@ -234,19 +289,30 @@ To use this server with Claude or other MCP-compatible assistants, add it to you
 {
   "mcpServers": {
     "google-docs": {
-      "command": "node",
-      "args": ["/path/to/google-docs-mcp-server/dist/index.js"],
+      "command": "npx",
+      "args": ["-y", "@brdemorin/google-docs-mcp-server"],
       "env": {
         "GOOGLE_CLOUD_PROJECT_ID": "your-project-id",
-        "GOOGLE_APPLICATION_CREDENTIALS": "/path/to/your-service-account-key.json",
-        "GOOGLE_APPLICATION_CREDENTIALS_JSON": "{\"type\":\"service_account\",\"project_id\":\"...\"}",
-        "GOOGLE_API_KEY": "your-api-key",
+        "GOOGLE_APPLICATION_CREDENTIALS": "/path/to/your-service-account-key.json"
+      }
+    }
+  }
+}
+```
+
+Or with OAuth credentials:
+
+```json
+{
+  "mcpServers": {
+    "google-docs": {
+      "command": "npx",
+      "args": ["-y", "@brdemorin/google-docs-mcp-server"],
+      "env": {
         "client_id": "your-oauth-client-id",
         "client_secret": "your-oauth-client-secret",
         "refresh_token": "your-oauth-refresh-token"
-      },
-      "disabled": false,
-      "autoApprove": []
+      }
     }
   }
 }
@@ -257,11 +323,11 @@ To use this server with Claude or other MCP-compatible assistants, add it to you
 | Tool Name | Description | Required Parameters |
 |-----------|-------------|---------------------|
 | `google_docs_create` | Create a new Google Doc | `title`, `content` (optional) |
-| `google_docs_get` | Get a Google Doc by ID | `documentId` |
 | `google_docs_update` | Update a Google Doc with new content | `documentId`, `content`, `replaceAll` (optional) |
 | `google_docs_list` | List Google Docs accessible to the authenticated user | `pageSize` (optional), `pageToken` (optional) |
 | `google_docs_delete` | Delete a Google Doc | `documentId` |
 | `google_docs_export` | Export a Google Doc to different formats | `documentId`, `mimeType` (optional) |
+| `google_docs_to_markdown` | Export a Google Doc to Markdown format | `documentId`, `markdownOnly` (optional) |
 | `google_docs_share` | Share a Google Doc with specific users | `documentId`, `emailAddress`, `role` (optional) |
 | `google_docs_search` | Search for Google Docs by title or content | `query`, `pageSize` (optional), `pageToken` (optional) |
 | `google_docs_verify_connection` | Verify connection with Google Docs API | None |
@@ -282,11 +348,11 @@ Here are some examples of how to use the tools:
 }
 ```
 
-### Get a document
+### Export to Markdown
 
 ```json
 {
-  "name": "google_docs_get",
+  "name": "google_docs_to_markdown",
   "arguments": {
     "documentId": "1Ax7vsdg3_YhKjkl2P0TZ5XYZ123456"
   }
